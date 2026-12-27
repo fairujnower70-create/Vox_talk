@@ -1,0 +1,1 @@
+{"name": "Vox Talk", "short_name": "Vox Talk", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#e8f3ee", "theme_color": "#e8f3ee", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
