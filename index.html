@@ -142,7 +142,7 @@ select{background:#fff;border-color:#d5e8e1;color:var(--ink)}
 <div id="status" aria-live="polite">Ready</div>
 </section>
 <details><summary>Lesson settings</summary><div class="grid">
-<label>Practice<select id="mode"><option>Free talk on any topic</option><option>IELTS Part 1</option><option>IELTS Part 2</option><option>IELTS Part 3</option></select></label><label>Topic<select id="topicPick" aria-label="Topic"><option value="">Surprise me</option></select></label><label>Your accent<select id="lang" aria-label="Your accent"><option value="en-IN">My accent: South Asian</option><option value="en-US">My accent: American</option><option value="en-GB">My accent: British</option></select></label><label>Speed<select id="speed" aria-label="Speed"><option value="0.7">Very slow</option><option value="0.85" selected>Slow</option><option value="1">Normal</option></select></label><label>Tutor voice<select id="voice" aria-label="Voice"></select></label>
+<label>Practice<select id="mode"><option>Free talk on any topic</option><option>IELTS Part 1</option><option>IELTS Part 2</option><option>IELTS Part 3</option></select></label><label>Topic<select id="topicPick" aria-label="Topic"><option value="">Surprise me</option></select></label><label>Your accent<select id="lang" aria-label="Your accent"><option value="en-IN">My accent: South Asian</option><option value="en-US">My accent: American</option><option value="en-GB">My accent: British</option></select></label><label>Speed<select id="speed" aria-label="Speed"><option value="0.7">Very slow</option><option value="0.85" selected>Slow</option><option value="1">Normal</option></select></label><label>Daniel's voice<select id="depth"><option value="1">Natural</option><option value="0.85" selected>Strong</option><option value="0.7">Very deep</option></select></label><label>Tutor voice<select id="voice" aria-label="Voice"></select></label>
 <label class="sw">AI tutor (has a limit)<input type="checkbox" id="useAI"></label>
 <label class="sw">Check my words<input type="checkbox" id="check"></label></div></details>
 <main id="chat"><div class="m">Tap “Start talking”. Talk about anything. Tap the face to interrupt. Say “I will not talk anymore” to finish.</div></main>
@@ -207,12 +207,12 @@ function speak(t,id){
   if(!t.trim()||id!==run)return;
   const u=new SpeechSynthesisUtterance(t);let v=voices[$('voice').value];
   if(who===1&&!(v&&SEX[1].test(v.name))){
-    const male=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)&&SEX[1].test(x.name)).sort((a,b)=>b.localService-a.localService)[0];
+    const male=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)&&SEX[1].test(x.name)).sort((a,b)=>/natural/i.test(b.name)-/natural/i.test(a.name)||b.localService-a.localService)[0];
     if(male)v=male;
   }
   if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
   u.rate=+$('speed').value;pending++;
-  if(who===1&&!(v&&SEX[1].test(v.name)))u.pitch=0.6;
+  if(who===1&&!(v&&SEX[1].test(v.name)))u.pitch=+$('depth').value;
   u.onstart=()=>state('speaking','Speaking…');
   u.onend=u.onerror=()=>{if(id===run){pending--;after()}};
   keep.push(u);keep=keep.slice(-20);
@@ -300,6 +300,8 @@ document.querySelectorAll('#tutors button').forEach(b=>b.onclick=()=>{
   if(on)stop();who=+b.dataset.t;$('photo').src=PHOTOS[who];
   document.querySelectorAll('#tutors button').forEach(x=>x.setAttribute('aria-pressed',x===b));pickVoice();
 });
+const sample=()=>{if(who===1&&!on){quiet();done=true;speak('Hello, I am Daniel. Let us practise together. ',run)}};
+document.querySelector('#tutors [data-t="1"]').addEventListener('click',sample);$('depth').onchange=sample;
 pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice);
 </script>
 <script>if(!window.claude){$('useAI').checked=false;$('useAI').closest('label').hidden=true}</script>
