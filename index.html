@@ -224,17 +224,31 @@ async function natural(t,id){
     if(id===run){pending--;after()}
   }catch(e){if(id===run){pending--;device(t,id)}}
 }
+// The voice is made in a background worker so the buttons keep responding.
+let helper=null;
+function voiceWorker(){
+  if(helper)return helper;
+  const code=`const lib=import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+onmessage=async({data:{n,fn,arg}})=>{try{const m=await lib;
+const value=fn==='download'?await m.download(arg,p=>postMessage({n,progress:{url:p.url,loaded:p.loaded,total:p.total}})):await m[fn](arg);
+postMessage({n,done:true,value})}catch(e){postMessage({n,done:true,error:String(e)})}};`;
+  const w=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'}),jobs={};let n=0;
+  w.onmessage=({data})=>{const j=jobs[data.n];if(!j)return;if(data.progress){j.progress?.(data.progress);return}delete jobs[data.n];data.error?j.no(new Error(data.error)):j.ok(data.value)};
+  w.onerror=()=>{Object.values(jobs).forEach(j=>j.no(new Error('voice worker')));helper=null;w.terminate()};
+  const ask=(fn,arg,progress)=>new Promise((ok,no)=>{jobs[++n]={ok,no,progress};w.postMessage({n,fn,arg})});
+  return helper={download:(v,cb)=>ask('download',v,cb),stored:()=>ask('stored'),predict:x=>ask('predict',x)};
+}
 async function loadNatural(){
   if(!$('nat').checked){piper=null;return}
   try{
     state('thinking','Downloading voice…');
-    const m=await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+    const m=voiceWorker();
     await m.download(VOICE,p=>{if(p.total&&p.url.endsWith('.onnx'))state('thinking','Downloading voice '+Math.round(p.loaded*100/p.total)+'%')});
     if(!(await m.stored()).includes(VOICE))throw new Error('not saved');
     if(!$('nat').checked)return;
     piper=m;try{localStorage.setItem('nat','1')}catch(e){}
     state('','Natural voice ready');sample();
-  }catch(e){piper=null;$('nat').checked=false;state('','Could not load the voice. Using the phone voice.')}
+  }catch(e){piper=null;helper=null;$('nat').checked=false;state('','Could not load the voice. Using the phone voice.')}
 }
 function device(t,id){
   const u=new SpeechSynthesisUtterance(t);let v=voices[$('voice').value];
@@ -305,8 +319,10 @@ function listen(){
 }
 function stop(){on=false;quiet();$('talk').textContent='Start talking';state('','Ready')}
 function begin(){on=true;ending=false;$('talk').textContent='Stop'}
+let stoppedAt=0;
 $('talk').onclick=()=>{
-  if(on){stop();return}
+  if(on){stop();stoppedAt=Date.now();return}
+  if(Date.now()-stoppedAt<1200)return; // a second quick tap must not restart the lesson
   begin();history=[];errors=[];words=answers=0;step=0;topic=pick();
   if($('useAI').checked){quiet();add('Hello!');speak('Hello! ',run);reply('Please introduce yourself, then ask my name. In the next turns ask my country and about me, then ask which topic I want to discuss. One question at a time.',true)}
   else {intro=1;$('topicPick').value='';tutor('Hello! My name is '+NAMES[who]+', and I am your English tutor. It is nice to meet you. What is your name?')}
