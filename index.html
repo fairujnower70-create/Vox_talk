@@ -144,6 +144,7 @@ select{background:#fff;border-color:#d5e8e1;color:var(--ink)}
 <details><summary>Lesson settings</summary><div class="grid">
 <label>Practice<select id="mode"><option>Free talk on any topic</option><option>IELTS Part 1</option><option>IELTS Part 2</option><option>IELTS Part 3</option></select></label><label>Topic<select id="topicPick" aria-label="Topic"><option value="">Surprise me</option></select></label><label>Your accent<select id="lang" aria-label="Your accent"><option value="en-IN">My accent: South Asian</option><option value="en-US">My accent: American</option><option value="en-GB">My accent: British</option></select></label><label>Speed<select id="speed" aria-label="Speed"><option value="0.7">Very slow</option><option value="0.85" selected>Slow</option><option value="1">Normal</option></select></label><label>Daniel's voice<select id="depth"><option value="1">Natural</option><option value="0.85" selected>Strong</option><option value="0.7">Very deep</option></select></label><label>Tutor voice<select id="voice" aria-label="Voice"></select></label>
 <label class="sw">AI tutor (has a limit)<input type="checkbox" id="useAI"></label>
+<label class="sw">Daniel: natural male voice (about 60 MB, first time)<input type="checkbox" id="nat"></label>
 <label class="sw">Check my words<input type="checkbox" id="check"></label></div></details>
 <main id="chat"><div class="m">Tap “Start talking”. Talk about anything. Tap the face to interrupt. Say “I will not talk anymore” to finish.</div></main>
 <div class="row"><button id="talk">Start talking</button><button id="report">Report</button><button id="again">Repeat</button><button id="hint">Help me answer</button></div>
@@ -202,9 +203,40 @@ function loadVoices(){
   $('voice').replaceChildren(...voices.map((v,i)=>new Option(v.name+' ('+v.lang+')',i)));
 }
 loadVoices();speechSynthesis.onvoiceschanged=loadVoices;
-function quiet(){run++;ctrl?.abort();if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();pending=0;if(rec){rec.onend=null;rec.abort();rec=null}}
+function quiet(){run++;clip.pause();stopClip?.();ctrl?.abort();if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();pending=0;if(rec){rec.onend=null;rec.abort();rec=null}}
 function speak(t,id){
   if(!t.trim()||id!==run)return;
+  if(who===1&&piper){pending++;chain=chain.then(()=>natural(t,id));return}
+  device(t,id);
+}
+// Natural male voice (Piper "Ryan") made on the phone; falls back to the phone voice if it fails.
+let piper=null,chain=Promise.resolve(),stopClip=null;
+const clip=new Audio(),VOICE='en_US-ryan-medium';
+async function natural(t,id){
+  if(id!==run)return;
+  try{
+    state('thinking','Preparing voice…');
+    const wav=await piper.predict({text:t,voiceId:VOICE});
+    if(id!==run)return;
+    clip.src=URL.createObjectURL(wav);clip.playbackRate=+$('speed').value/0.9;
+    await new Promise((ok,no)=>{stopClip=ok;clip.onended=ok;clip.onerror=no;clip.play().then(()=>state('speaking','Speaking…'),no)});
+    URL.revokeObjectURL(clip.src);
+    if(id===run){pending--;after()}
+  }catch(e){if(id===run){pending--;device(t,id)}}
+}
+async function loadNatural(){
+  if(!$('nat').checked){piper=null;return}
+  try{
+    state('thinking','Downloading voice…');
+    const m=await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm');
+    await m.download(VOICE,p=>{if(p.total&&p.url.endsWith('.onnx'))state('thinking','Downloading voice '+Math.round(p.loaded*100/p.total)+'%')});
+    if(!(await m.stored()).includes(VOICE))throw new Error('not saved');
+    if(!$('nat').checked)return;
+    piper=m;try{localStorage.setItem('nat','1')}catch(e){}
+    state('','Natural voice ready');sample();
+  }catch(e){piper=null;$('nat').checked=false;state('','Could not load the voice. Using the phone voice.')}
+}
+function device(t,id){
   const u=new SpeechSynthesisUtterance(t);let v=voices[$('voice').value];
   if(who===1&&!(v&&SEX[1].test(v.name))){
     const male=speechSynthesis.getVoices().filter(x=>/^en/i.test(x.lang)&&SEX[1].test(x.name)).sort((a,b)=>/natural/i.test(b.name)-/natural/i.test(a.name)||b.localService-a.localService)[0];
@@ -302,6 +334,8 @@ document.querySelectorAll('#tutors button').forEach(b=>b.onclick=()=>{
 });
 const sample=()=>{if(who===1&&!on){quiet();done=true;speak('Hello, I am Daniel. Let us practise together. ',run)}};
 document.querySelector('#tutors [data-t="1"]').addEventListener('click',sample);$('depth').onchange=sample;
+$('nat').onchange=()=>{if(!$('nat').checked){quiet();try{localStorage.removeItem('nat')}catch(e){}}else{who=1;document.querySelector('#tutors [data-t="1"]').click()}loadNatural()};
+try{if(localStorage.getItem('nat')){$('nat').checked=true;loadNatural()}}catch(e){}
 pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice);
 </script>
 <script>if(!window.claude){$('useAI').checked=false;$('useAI').closest('label').hidden=true}</script>
