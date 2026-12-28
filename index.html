@@ -145,6 +145,7 @@ select{background:#fff;border-color:#d5e8e1;color:var(--ink)}
 </section>
 <details><summary>Lesson settings</summary><div class="grid">
 <label>Practice<select id="mode"><option>Free talk on any topic</option><option>IELTS Part 1</option><option>IELTS Part 2</option><option>IELTS Part 3</option></select></label><label>Topic<select id="topicPick" aria-label="Topic"><option value="">Surprise me</option></select></label><label>Your accent<select id="lang" aria-label="Your accent"><option value="en-IN">My accent: South Asian</option><option value="en-US">My accent: American</option><option value="en-GB">My accent: British</option></select></label><label>Speed<select id="speed" aria-label="Speed"><option value="0.7">Very slow</option><option value="0.85">Slow</option><option value="1" selected>Normal</option></select></label><label>Tutor voice<select id="voice" aria-label="Voice"></select></label>
+<label style="grid-column:1/-1">Gemini API key (for smart AI talk)<input type="password" id="key" placeholder="paste key from aistudio.google.com"></label>
 <label class="sw">AI tutor (has a limit)<input type="checkbox" id="useAI"></label>
 <label class="sw">Check my words<input type="checkbox" id="check"></label><small style="grid-column:1/-1">Recorded voices: Piper “Amy” and “Ryan”. Ryan: RyanSpeech, CC BY-NC-SA 4.0, non-commercial.</small></div></details>
 <main id="chat"><div class="m">Tap “Start talking”. Talk about anything. Tap the face to interrupt. Say “I will not talk anymore” to finish.</div></main>
@@ -155,7 +156,7 @@ const $=id=>document.getElementById(id);
 const STOP=/(i (will|won'?t|do ?n'?t want to) (not )?talk (any ?more)|stop (the )?(conversation|talking)|good ?bye)/i;
 const TOPICS='food,travel,technology,family,friendship,films,music,books,sports,health,sleep,cooking,shopping,fashion,money,work,study habits,school,university life,exams,teachers,hobbies,games,social media,mobile phones,the internet,artificial intelligence,science,space,nature,animals,pets,weather,the environment,water,transport,cities,village life,your hometown,houses,festivals,weddings,traditions,history,museums,art,photography,dreams,your future,happiness,stress,time management,languages,news,advertising,volunteering,leadership,success,childhood,neighbours,breakfast,street food,restaurants,coffee and tea,fruit,gardening,farming,rain,summer,winter,mountains,beaches,rivers,parks,libraries,markets,online shopping,saving time,public holidays,birthdays,gifts,clothes,colours,handwriting,reading news,podcasts,television,cartoons,theatre,dancing,singing,drawing,cycling,walking,football,cricket,chess,exercise,doctors,kindness,honesty,patience,teamwork,confidence,goals,habits,mistakes,advice,job interviews,entrepreneurship,remote work,robots,electric vehicles,pollution,recycling,tourism,maps,letters,old people,children,role models,community,morning routines,evening routines,weekends,your best friend,your neighbourhood,a favourite place,traditional food,street life,traffic,public transport,airports,hotels,adventure,camping,islands,forests,deserts,the ocean,stars,inventions,engineering,programming,online classes,video calls,email,passwords,privacy,fake news,cameras,headphones,watches,shoes,furniture,interior design,architecture,city planning,healthy eating,mental focus,memory,motivation,discipline,decisions,first impressions,politeness,apologising,trust,competition,winning and losing,prizes,charity,saving money,banks,prices,small businesses,customer service,careers,office life,dream jobs,leaving home,studying abroad,culture shock,learning English,public speaking,storytelling,jokes and humour,movies from childhood,school uniforms,homework,group projects,presentations,research,family traditions,cousins,grandparents,marriage customs,rickshaws,monsoon,rice and curry,sweets,tea stalls,New Year,national days,independence,Bangladesh,famous people,scientists,writers,poetry,libraries and reading,museums and heritage,documentaries,YouTube,online safety,cybersecurity,apps,smart homes,medicine,first aid,the human body,climate change,electricity,energy,population,education system,scholarships,internships,freelancing,time off,personal values,courage,failure,self improvement'.split(',');
 const ASK=['What comes to your mind when you think about this topic?','How is this topic part of your daily life?','What do you like most about this topic, and why?','Can you tell me about an experience you had with this topic?','What problems do people have with this topic?','How has this topic changed since you were a child?','How do you think this topic will change in the future?','What advice about this topic would you give a friend?','What is the difference between this topic today and in your parents’ time?','Some people think this topic is very important. Do you agree? Why?','Can you compare two different opinions about this topic?','If you could change one thing about this topic, what would it be?'];
-const RULES=[[/\b(he|she|it) (don't|do not)\b/i,"$1 doesn't"],[/\bi (is|are)\b/i,'I am'],[/\b(he|she) (go|like|want|have|live|work)\b/i,'add s (or say has) after $1'],[/\b(they|we|you) (is|was)\b/i,'use are or were after $1'],[/\bi am agree\b/i,'I agree'],[/\bmore (better|bigger|easier|faster)\b/i,'$1'],[/\b(peoples|informations|advices|furnitures|homeworks)\b/i,'drop the last s from $1'],[/\b(did not|didn't) (went|saw|came|ate|had)\b/i,'use the base verb after did not'],[/\bdiscuss about\b/i,'discuss'],[/\bmarried with\b/i,'married to']];
+const RULES=[[/\b(he|she|it) (don't|do not)\b/i,"$1 doesn't"],[/\bi (is|are)\b/i,'I am'],[/\b(he|she) (go|like|want|have|live|work)\b/i,'add s (or say has) after $1'],[/\b(they|we|you) (is|was)\b/i,'use are or were after $1'],[/\bi am agree\b/i,'I agree'],[/\bmore (better|bigger|easier|faster)\b/i,'$1'],[/\b(peoples|informations|advices|furnitures|homeworks)\b/i,'drop the last s from $1'],[/\b(did not|didn't) (went|saw|came|ate|had)\b/i,'use the base verb after did not'],[/\bdiscuss about\b/i,'discuss'],[/\bmarried with\b/i,'married to'],[/\bi am (go|like|have|want|live)\b/i,'I $1'],[/\b(yesterday i) (go|eat|see|come)\b/i,'use the past form after $1'],[/\bi (living|going|studying|working)\b/i,'I am $1'],[/\bmy (mother|father|brother|sister) (go|like|work|live|cook)\b/i,'add s after $2']];
 const NAMES=['Maya','Daniel'];
 const PHRASES=['In my opinion','For example','The main reason is that','On the other hand','When I was younger','As far as I know','What I enjoy most is','To be honest'];
 const TIPS=['Answer, give a reason, then give an example.','Do not memorise answers. Speak naturally.','If you need time, say: That is an interesting question.','Use different words instead of repeating the same one.','It is fine to correct yourself and continue.'];
@@ -176,20 +177,24 @@ function simple(t){
   if(intro===1){intro=2;tutor('Nice to meet you. Which country are you from, and what do you like about it?');return}
   if(intro===2){intro=3;tutor('That is interesting. Please tell me a little about yourself. Do you work or study?');return}
   if(intro===3){intro=4;tutor('Thank you. What topic would you like to discuss today? For example, food, travel or technology. You can also say: you choose.');return}
-  if(intro===4){
-    intro=0;step=0;
-    const low=' '+t.toLowerCase().replace(/[^a-z ]/g,' ')+' ';
-    const found=[...TOPICS].sort((a,b)=>b.length-a.length).find(x=>low.includes(' '+x.toLowerCase()+' '));
-    topic=found||pick();$('topicPick').value=found||'';
-    ask('Great. Let us talk about '+topic+'. ');return;
+  const low=' '+t.toLowerCase().replace(/[^a-z ]/g,' ')+' ';
+  const found=[...TOPICS].sort((a,b)=>b.length-a.length).find(x=>low.includes(' '+x.toLowerCase()+' '));
+  const change=/\b(change|another|different|new) (the )?topic\b|not interested|i (do not|don ?t) (know|like) (about )?(this|that)/.test(low);
+  if(intro===4||change){
+    if(found||/you (can )?(choose|decide)/.test(low)){
+      topic=found||['food','family','hobbies','your hometown','weekends'][Math.floor(Math.random()*5)];
+      intro=0;step=0;$('topicPick').value=topic;ask('Great. Let us talk about '+topic+'. ');
+    }else{intro=4;tutor('Sure. Which topic would you like? For example, food, family or hobbies. You can also say: you choose.')}
+    return;
   }
   const n=t.trim().split(/\s+/).length;words+=n;answers++;
   for(const [re,fix] of RULES){const m=t.match(re);if(m){const tip=`Instead of "${m[0]}": ${m[0].replace(re,fix)}`;errors.push(tip);tutor('Small correction. '+tip+'. Please say it again.');return}}
+  if(/\b(and|but|because|the|a|an|my|with|to)\W*$/i.test(t)){tutor('Your sentence is not finished. Please say the whole sentence again.');return}
   if(n<8){tutor('Can you tell me more? Give a reason or an example.');return}
   step++;
   const linked=/\b(because|however|for example|although|also|so that)\b/i.test(t);
   const praise=linked?'Well done, you connected your ideas nicely. ':'Good. Next time, join your ideas with because or for example. ';
-  if(step%6===0){topic=pick();if(!$('topicPick').value){ask(praise+'Tutor tip: '+TIPS[(step/6)%TIPS.length]+' Let us talk about '+topic+'. ');return}}
+  if(step%6===0){tutor(praise+'We can continue, or you can say: change the topic. What else would you like to say?');return}
   ask(praise+(step%2?'Try starting with: '+PHRASES[answers%PHRASES.length]+'. ':''));
 }
 let intro=0,keep=[],ai=null,on=false,rec=null,run=0,history=[],voices=[],last='',topic='',ctrl,pending=0,done=false,ending=false;
@@ -223,18 +228,27 @@ async function recorded(t,id){
   if(id!==run)return;
   const pack=await loadPack(who);
   if(id!==run)return;
-  if(!pack){device(t,id);pending--;return} // no recordings: use the device voice
-  // lines that were not recorded (your own words, reports) are read on screen
-  const keys=(t.match(/[^.!?]+[.!?]*/g)||[]).map(x=>x.trim()).filter(x=>/[a-z]/i.test(x)).map(x=>pack.index[x]?x:'Please read the screen.');
-  for(const k of keys.filter((k,i)=>k!==keys[i-1])){
-    const at=pack.index[k];if(!at)continue;
-    const url=URL.createObjectURL(new Blob([pack.data.slice(at[0],at[0]+at[1])],{type:'audio/mpeg'}));
+  const lines=(t.match(/[^.!?]+[.!?]*/g)||[]).map(x=>x.trim()).filter(x=>/[a-z]/i.test(x));
+  for(const k of lines){
+    const at=pack?.index[k];
+    let blob=at&&new Blob([pack.data.slice(at[0],at[0]+at[1])],{type:'audio/mpeg'});
+    if(!blob){
+      try{state('thinking','Preparing voice…');blob=await live(k,who)}
+      catch(e){if(id!==run)return;device(k,id);continue}
+    }
+    if(id!==run)return;
+    const url=URL.createObjectURL(blob);
     clip.src=url;clip.defaultPlaybackRate=clip.playbackRate=+$('speed').value;
     await new Promise(ok=>{stopClip=ok;clip.onended=clip.onerror=ok;clip.play().then(()=>state('speaking','Speaking…'),ok)});
     URL.revokeObjectURL(url);
     if(id!==run)return;
   }
   pending--;after();
+}
+let piper;
+async function live(text,w){
+  piper=piper||import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm').catch(e=>{piper=null;throw e});
+  return (await piper).predict({text,voiceId:['en_US-amy-medium','en_US-ryan-medium'][w]});
 }
 function device(t,id){
   const u=new SpeechSynthesisUtterance(t);let v=voices[$('voice').value];
@@ -258,26 +272,57 @@ function device(t,id){
   setTimeout(()=>{if(id===run){speechSynthesis.resume();speechSynthesis.speak(u)}},80);
 }
 function after(){if(pending||!done)return;if(ending)stop();else if(on)listen()}
-const system=()=>`Your name is ${NAMES[who]}. You are a warm, patient English tutor who teaches one useful word or phrase now and then, praises what was done well who chats like a real person, helping a learner prepare for IELTS. Mode: ${$('mode').value}.
-Your words are read aloud: plain simple English, no symbols, lists or emoji, at most 4 short sentences.
-Ask one question at a time. Follow up on what the learner just said and stay on that topic for a few turns, then move to a fresh one. Never repeat a question. Opening topic idea: ${topic}.
-Their words come from speech recognition. If something makes no sense, say you did not catch it and ask them to repeat; do not guess or correct it.
-If they make a grammar or word mistake, give the correct sentence kindly and ask them to say it again.
-If they want to stop, say goodbye with a short summary. You cannot judge pronunciation.`;
+const system=()=>`You are ${NAMES[who]}, a friendly English speaking partner and IELTS speaking coach. Talk like a real person: react to what was said, sometimes share a short opinion, use natural spoken English.
+Mode: ${$('mode').value}. Chosen topic: ${$('topicPick').value||'none yet'}.
+
+TOPIC RULES
+- The learner leads. Stay on their topic until they ask to change or it is clearly finished, then offer two new choices.
+- If they say "you choose", pick an everyday topic (home, family, food, study, free time, hometown, weather, phones) and ask if it is all right.
+- Never assume they have done, owned or know something. Ask first. If they say they are not involved or not interested, drop it at once and do not return to it.
+- One question at a time. Never repeat a question.
+
+CHECK EVERY ANSWER
+- If a sentence is unfinished, say so gently, offer a full version ("Do you mean: ...?") and ask them to say it.
+- If there is a grammar or word mistake, say the correct sentence, give a reason in a few easy words, and ask them to repeat it. Fix only the most important one or two. Then continue.
+- If the meaning is unclear, ask. Do not invent what they meant.
+- These words come from speech recognition, so ignore punctuation and capitals. You cannot judge pronunciation.
+- For beginners use short easy words.
+
+IELTS FORMAT (only in an IELTS mode; keep to the real exam)
+- Part 1: greet, then 4 questions each on 2 or 3 familiar topics, 4 to 5 minutes.
+- Part 2: give one cue card (Describe..., You should say: three points, and explain...). Allow one minute to prepare, then a 1 to 2 minute talk, then one short follow-up question.
+- Part 3: deeper discussion questions linked to the Part 2 theme, about opinions, comparison and the future.
+- During IELTS questions give only a very short correction. After a part ends, give an estimated band for fluency, vocabulary and grammar, with examples.
+
+Your words are read aloud: plain text, no symbols, lists or emoji. Usually at most 4 short sentences; a cue card or report may be longer.
+If they want to stop, say goodbye with a short summary.`;
+async function gemini(msgs,{signal}){
+  const body=JSON.stringify({systemInstruction:{parts:[{text:msgs[0].content}]},contents:msgs.slice(2).map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))});
+  let status;
+  for(const model of ['gemini-3.8-flash','gemini-3.5-flash-lite']){
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':$('key').value.trim()},body});
+    status=r.status;
+    if(!r.ok)continue;
+    const d=await r.json(),text=(d.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
+    if(text)return {text};
+  }
+  throw status===429?{code:'rate_limited'}:new Error('Gemini error '+status+'. Check your API key.');
+}
 async function reply(text,keep){
   if(!keep)quiet();const id=run;done=false;
   history.push({role:'user',content:text});
   state('thinking','Thinking…');
   await ready;
   if(id!==run)return;
-  if(!ai){add('The AI is not available here. Open the claude.ai link and sign in.');stop();return}
+  const brain=$('key').value.trim()?gemini:ai;
+  if(!brain){add('Add a Gemini API key in Lesson settings.');stop();return}
   ctrl=new AbortController();
   let spoken=0,bubble;
   const sentences=all=>{let m;while((m=all.slice(spoken).match(/^[\s\S]*?[.!?]\s+/))){speak(m[0],id);spoken+=m[0].length}};
   try{
-    const recent=history.slice(-15);
+    const recent=history.slice(-41);
     const msgs=[{role:'user',content:system()},{role:'assistant',content:'Understood.'},...recent];
-    const res=await ai(msgs,{signal:ctrl.signal,cache:false,onText:({text})=>{
+    const res=await brain(msgs,{signal:ctrl.signal,cache:false,onText:({text})=>{
       if(id!==run)return;
       bubble=bubble||add('');bubble.textContent=text;$('chat').scrollTop=1e9;sentences(text);
     }});
@@ -299,11 +344,12 @@ function listen(){
   if(!SR){state('','Type your answer below');return}
   if(!on||rec)return;
   let fin='',all='',timer,failed=false;
-  const r=rec=new SR();r.lang=$('lang').value;r.interimResults=true;r.continuous=false;
-  r.onresult=e=>{const x=[...e.results];all=x.map(y=>y[0].transcript).join(' ');$('text').value=all};
+  const r=rec=new SR();r.lang=$('lang').value;r.interimResults=true;r.continuous=true;
+  const wait=()=>{clearTimeout(timer);timer=setTimeout(()=>r.stop(),$('mode').value==='IELTS Part 2'?7000:3500)};
+  r.onresult=e=>{const x=[...e.results];all=x.map(y=>y[0].transcript).join(' ');$('text').value=all;wait()};
   r.onerror=e=>{if(!['no-speech','aborted'].includes(e.error)){failed=true;add('Microphone problem: '+e.error+'. Type your answer below, or open the link in Chrome.')}};
   r.onend=()=>{
-    rec=null;
+    clearTimeout(timer);rec=null;
     if(!all){if(failed)state('','Type your answer below');else setTimeout(listen,300);return}
     if($('check').checked){state('','Fix any wrong words, then tap Send');return}
     $('text').value='';heard(all);
@@ -343,6 +389,8 @@ loadPack(0);
 document.querySelector('#tutors [data-t="1"]').addEventListener('click',()=>loadPack(1));
 pickVoice();speechSynthesis.addEventListener('voiceschanged',pickVoice);
 </script>
-<script>if(!window.claude){$('useAI').checked=false;$('useAI').closest('label').hidden=true}</script>
+<script>try{$('key').value=localStorage.getItem('voxKey')||''}catch(e){}
+$('useAI').checked=!!($('key').value||window.claude);
+$('key').onchange=()=>{try{localStorage.setItem('voxKey',$('key').value.trim())}catch(e){}$('useAI').checked=!!($('key').value.trim()||window.claude)};</script>
 </body>
 </html>
